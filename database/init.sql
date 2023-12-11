@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS User (
+	username VARCHAR(255) PRIMARY KEY,
+	passwd VARCHAR(255) NOT NULL,
+    univer_token VARCHAR(255) NOT NULL,
+    session_id VARCHAR(255) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS TokenBlacklist (
+	token VARCHAR(255) PRIMARY KEY
+);
