@@ -1,22 +1,25 @@
 from datetime import datetime, timezone
 import logging, sys
 from pathlib import Path
+from aiohttp import web
 
 __dirname = Path(__file__).parent
+
+
+def get_headers(request: web.Request):
+    host = request.headers["Host"]
+    origin = request.headers.get("Origin")
+    allowed_origin = f"https://{host},http://{host}" if origin is None else origin
+
+    return {
+        "Access-Control-Allow-Origin": allowed_origin,
+        "Access-Control-Allow-Credentials": "true",
+    }
 
 
 def readfile(path: str):
     with open(path, "r", encoding="utf-8") as f:
         return f.read()
-
-
-def get_headers(request):
-    host = request.headers["Host"]
-
-    return {
-        "Access-Control-Allow-Origin": f"https://{host},http://{host}",
-        "Access-Control-Allow-Credentials": "true",
-    }
 
 
 def is_dicts_equals(x: dict, y: dict):
