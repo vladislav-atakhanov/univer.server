@@ -20,7 +20,7 @@ __dirname = Path(__file__).parent
 logger = get_logger(__name__)
 
 DATABASE_NAME = os.getenv("DATABASE_NAME", "univer")
-connect(f"{DATABASE_NAME}.db")
+connect(__dirname.parent / f"{DATABASE_NAME}.db")
 
 
 routes = web.RouteTableDef()
@@ -50,6 +50,7 @@ public = __dirname.parent / "client" / "dist"
 
 @web.middleware
 async def error_middleware(request: web.Request, handler):
+    print(request.method, request.path)
     if request.path == "/":
         return web.FileResponse(public / "index.html")
     try:
