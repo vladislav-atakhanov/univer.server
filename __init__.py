@@ -35,14 +35,32 @@ routes.get("/auth/refresh")(auth.refresh)
 @auth_route
 async def handler(request: web.Request):
     token = decode_token(request.query.get("token"), SECRET)
-    username, password, cookies = get_user(token["username"])
+    headers = get_headers(request)
+    user = get_user(token["username"])
+    if user is None:
+        return web.Response(status=403, headers=headers)
+    username, password, cookies = user
     univer = Univer(username, password, cookies)
     attestation = await univer.get_attestation()
     if not is_dicts_equals(cookies, univer.cookies):
         update_univer_cookies(username, univer.cookies)
-
-    headers = get_headers(request)
     return web.json_response([asdict(a) for a in attestation], headers=headers)
+
+
+@routes.get("/api/schedule")
+@auth_route
+async def handler(request: web.Request):
+    token = decode_token(request.query.get("token"), SECRET)
+    headers = get_headers(request)
+    user = get_user(token["username"])
+    if user is None:
+        return web.Response(status=403, headers=headers)
+    username, password, cookies = user
+    univer = Univer(username, password, cookies)
+    schedule = await univer.get_schedule()
+    if not is_dicts_equals(cookies, univer.cookies):
+        update_univer_cookies(username, univer.cookies)
+    return web.json_response(asdict(schedule), headers=headers)
 
 
 public = __dirname.parent / "client" / "dist"
@@ -52,7 +70,9 @@ public = __dirname.parent / "client" / "dist"
 async def error_middleware(request: web.Request, handler):
     print(request.method, request.path)
     if request.path == "/":
-        return web.FileResponse(public / "index.html")
+        return web.FileResponse(
+            public / "index.html",
+        )
     try:
         response = await handler(request)
         if response.status != 404:
