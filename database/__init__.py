@@ -10,9 +10,9 @@ logger.addHandler(handler)
 
 
 def add_user(username, password, cookies):
-    user = get_user(username)
     session_id = cookies["ASP.NET_SessionId"]
     token = cookies[".ASPXAUTH"]
+    user = get_user(username)
     if user:
         logger.info(f"{username} - Update password")
         sql(
@@ -39,12 +39,10 @@ def add_token_to_blacklist(token: str):
 
 
 def get_user(username):
-    (
-        username,
-        password,
-        token,
-        session_id,
-    ) = fetchone("SELECT * FROM User WHERE username=?", username)
+    user = fetchone("SELECT * FROM User WHERE username=?", username)
+    if not user:
+        return None
+    _, password, token, session_id = user
     cookies = {"ASP.NET_SessionId": session_id, ".ASPXAUTH": token}
     return username, password, cookies
 

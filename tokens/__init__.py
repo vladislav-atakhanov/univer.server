@@ -5,6 +5,7 @@ from ..utils import get_now
 
 
 REFRESH_TOKEN_ALIVE = int(timedelta(hours=100).total_seconds())
+COOKIE_KEY = "refresh-token"
 
 
 def create_tokens(username: str, secret: str):
@@ -22,9 +23,13 @@ def create_tokens(username: str, secret: str):
 
 def send_tokens(tokens, headers: dict[str, str]):
     refresh_token, access_token = tokens
-    _headers = headers.copy()
-    _headers["Set-Cookie"] = f"refresh-token={refresh_token}; HttpOnly"
-    return web.json_response(access_token, headers=_headers)
+    headers["Set-Cookie"] = f"{COOKIE_KEY}={refresh_token}; HttpOnly"
+    return web.json_response(access_token, headers=headers)
+
+
+def clear_token(headers: dict[str, str]):
+    headers["Set-Cookie"] = f"{COOKIE_KEY}=deleted; HttpOnly"
+    return web.json_response("200 OK", headers=headers)
 
 
 def decode_token(token, secret):
@@ -32,12 +37,15 @@ def decode_token(token, secret):
 
 
 def check_refresh_token(token, secret):
-    decoded = decode_token(token, secret)
-    if "iat" not in decoded:
+    try:
+        decoded = decode_token(token, secret)
+        if "iat" not in decoded:
+            return False
+        now = get_now()
+        iat = decoded["iat"]
+        return iat + REFRESH_TOKEN_ALIVE > now
+    except:
         return False
-    now = get_now()
-    iat = decoded["iat"]
-    return iat + REFRESH_TOKEN_ALIVE > now
 
 
 def check_access_token(token, secret):

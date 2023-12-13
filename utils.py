@@ -1,10 +1,22 @@
 from datetime import datetime, timezone
 import logging, sys
+from pathlib import Path
+
+__dirname = Path(__file__).parent
 
 
 def readfile(path: str):
     with open(path, "r", encoding="utf-8") as f:
         return f.read()
+
+
+def get_headers(request):
+    host = request.headers["Host"]
+
+    return {
+        "Access-Control-Allow-Origin": f"https://{host},http://{host}",
+        "Access-Control-Allow-Credentials": "true",
+    }
 
 
 def is_dicts_equals(x: dict, y: dict):
@@ -26,3 +38,6 @@ def get_logger(name):
 
 def get_now():
     return int(datetime.now(timezone.utc).timestamp())
+
+
+SECRET = readfile(__dirname / "private.key")

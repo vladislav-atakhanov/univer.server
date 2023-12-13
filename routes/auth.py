@@ -1,0 +1,104 @@
+from aiohttp import web
+
+from univer import Univer
+from univer.exceptions import InvalidCredential
+
+from ..database import (
+    add_token_to_blacklist,
+    add_user,
+    delete_token_from_blacklist,
+    is_token_in_blacklist,
+)
+from ..tokens import (
+    check_access_token,
+    check_refresh_token,
+    clear_token,
+    create_tokens,
+    send_tokens,
+    decode_token,
+)
+from ..utils import SECRET, get_logger, get_headers
+
+
+logger = get_logger(__name__)
+
+
+async def logout(request: web.Request):
+    logger.info("GET /auth/logout")
+    token = request.cookies.get("refresh-token", None)
+    if token is None:
+        logger.info("Refresh-token is None")
+    elif not check_refresh_token(token, SECRET):
+        delete_token_from_blacklist(token)
+        logger.info("Invalid refresh-token")
+    elif not is_token_in_blacklist(token):
+        logger.info("Token added to blacklist")
+        add_token_to_blacklist(token)
+
+    headers = get_headers(request)
+    return clear_token(headers)
+
+
+async def refresh(request: web.Request):
+    logger.info("GET /auth/refresh")
+    token = request.cookies.get("refresh-token", None)
+    headers = get_headers(request)
+    if token is None:
+        logger.info("Refresh-token is None")
+        return web.Response(status=403, headers=headers)
+
+    if not check_refresh_token(token, SECRET):
+        delete_token_from_blacklist(token)
+        logger.info("Invalid refresh-token")
+        return web.Response(status=403, headers=headers)
+
+    if is_token_in_blacklist(token):
+        logger.info("Refresh-token in blacklist")
+        return web.Response(status=403, headers=headers)
+
+    add_token_to_blacklist(token)
+    decoded = decode_token(token, SECRET)
+    username = decoded["username"]
+    tokens = create_tokens(username, SECRET)
+    logger.info(f"{username} - Tokens updated")
+    return send_tokens(tokens, headers)
+
+
+async def login(request: web.Request):
+    logger.info("POST /auth/login")
+    body = await request.json()
+    username, password = body["username"], body["password"]
+    univer = Univer(username, password)
+    headers = get_headers(request)
+    try:
+        cookies = await univer.login()
+        add_user(username, password, cookies)
+        tokens = create_tokens(username, SECRET)
+        return send_tokens(tokens, headers)
+    except InvalidCredential:
+        logger.info(f"{username} - InvalidCredential")
+        return web.Response(status=403)
+
+
+def __check_auth(request: web.Request):
+    token = request.query.get("token")
+
+    headers = get_headers(request)
+    if not check_access_token(token, SECRET):
+        logger.info("Invalid access token")
+        return web.Response(status=403, headers=headers)
+    try:
+        token = decode_token(token, SECRET)
+    except:
+        logger.info(f"Unknown username={token['username']}")
+        return web.Response(status=403, headers=headers)
+
+
+def auth_route(function):
+    async def f(request: web.Request):
+        response = __check_auth(request)
+        if response is not None:
+            return response
+        return await function(request)
+
+    return f
