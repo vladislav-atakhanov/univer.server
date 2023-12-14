@@ -32,8 +32,8 @@ def clear_token(headers: dict[str, str]):
     return web.json_response("200 OK", headers=headers)
 
 
-def decode_token(token, secret):
-    return jwt.decode(token, secret, algorithms=["HS256"])
+def decode_token(token, secret, verify=True):
+    return jwt.decode(token, secret, algorithms=["HS256"], verify=verify)
 
 
 def check_refresh_token(token, secret):
@@ -58,3 +58,11 @@ def check_access_token(token, secret):
         return exp > now
     except:
         return False
+
+
+def get_token_payload(token: str, secret):
+    if not token:
+        return
+    decoded = decode_token(token, secret, False)
+    if decoded:
+        return decoded
