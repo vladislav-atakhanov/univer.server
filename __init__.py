@@ -2,7 +2,7 @@ import os
 
 from dataclasses import asdict
 from aiohttp import web
-from univer import Univer
+from univer import Univer, InvalidCredential
 from pathlib import Path
 
 from .database import (
@@ -41,7 +41,10 @@ async def handler(request: web.Request):
         return web.Response(status=403, headers=headers)
     username, password, cookies = user
     univer = Univer(username, password, cookies)
-    attestation = await univer.get_attestation()
+    try:
+        attestation = await univer.get_attestation()
+    except InvalidCredential:
+        return web.Response(status=403, headers=headers)
     if not is_dicts_equals(cookies, univer.cookies):
         update_univer_cookies(username, univer.cookies)
     return web.json_response([asdict(a) for a in attestation], headers=headers)
@@ -57,10 +60,32 @@ async def handler(request: web.Request):
         return web.Response(status=403, headers=headers)
     username, password, cookies = user
     univer = Univer(username, password, cookies)
-    schedule = await univer.get_schedule()
+    try:
+        schedule = await univer.get_schedule()
+    except InvalidCredential:
+        return web.Response(status=403, headers=headers)
     if not is_dicts_equals(cookies, univer.cookies):
         update_univer_cookies(username, univer.cookies)
     return web.json_response(asdict(schedule), headers=headers)
+
+
+@routes.get("/api/exams")
+@auth_route
+async def handler(request: web.Request):
+    token = decode_token(request.query.get("token"), SECRET)
+    headers = get_headers(request)
+    user = get_user(token["username"])
+    if user is None:
+        return web.Response(status=403, headers=headers)
+    username, password, cookies = user
+    univer = Univer(username, password, cookies)
+    try:
+        exams = await univer.get_exams()
+    except InvalidCredential:
+        return web.Response(status=403, headers=headers)
+    if not is_dicts_equals(cookies, univer.cookies):
+        update_univer_cookies(username, univer.cookies)
+    return web.json_response([asdict(e) for e in exams], headers=headers)
 
 
 public = __dirname.parent / "client" / "dist"
