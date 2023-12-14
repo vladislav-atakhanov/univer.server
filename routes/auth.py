@@ -24,7 +24,6 @@ logger = get_logger(__name__)
 
 
 async def logout(request: web.Request):
-    logger.info("GET /auth/logout")
     token = request.cookies.get("refresh-token", None)
     if token is None:
         logger.info("Refresh-token is None")
@@ -40,7 +39,6 @@ async def logout(request: web.Request):
 
 
 async def refresh(request: web.Request):
-    logger.info("GET /auth/refresh")
     token = request.cookies.get("refresh-token", None)
     headers = get_headers(request)
     if token is None:
@@ -65,7 +63,6 @@ async def refresh(request: web.Request):
 
 
 async def login(request: web.Request):
-    logger.info("POST /auth/login")
     body = await request.json()
     username, password = body["username"], body["password"]
     univer = Univer(username, password)
