@@ -15,7 +15,7 @@ def api_route(function: Callable[[Univer], Any]):
         headers = get_headers(request)
         user = get_user(token["username"])
         if user is None:
-            return web.Response(status=403, headers=headers)
+            return web.Response(status=401, headers=headers)
         username, password, cookies = user
         univer = Univer(username, password, cookies)
 

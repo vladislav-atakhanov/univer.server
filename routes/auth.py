@@ -43,16 +43,16 @@ async def refresh(request: web.Request):
     headers = get_headers(request)
     if token is None:
         logger.info("Refresh-token is None")
-        return web.Response(status=403, headers=headers)
+        return web.Response(status=401, headers=headers)
 
     if not check_refresh_token(token, SECRET):
         delete_token_from_blacklist(token)
         logger.info("Invalid refresh-token")
-        return web.Response(status=403, headers=headers)
+        return web.Response(status=401, headers=headers)
 
     if is_token_in_blacklist(token):
         logger.info("Refresh-token in blacklist")
-        return web.Response(status=403, headers=headers)
+        return web.Response(status=401, headers=headers)
 
     add_token_to_blacklist(token)
     decoded = decode_token(token, SECRET)
@@ -74,7 +74,7 @@ async def login(request: web.Request):
         return send_tokens(tokens, headers)
     except InvalidCredential:
         logger.info(f"{username} - InvalidCredential")
-        return web.Response(status=403)
+        return web.Response(status=401)
 
 
 def __check_auth(request: web.Request):
@@ -83,12 +83,12 @@ def __check_auth(request: web.Request):
     headers = get_headers(request)
     if not check_access_token(token, SECRET):
         logger.info("Invalid access token")
-        return web.Response(status=403, headers=headers)
+        return web.Response(status=401, headers=headers)
     try:
         token = decode_token(token, SECRET)
     except:
         logger.info(f"Unknown username={token['username']}")
-        return web.Response(status=403, headers=headers)
+        return web.Response(status=401, headers=headers)
 
 
 def auth_route(function):
