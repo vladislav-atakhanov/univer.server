@@ -12,12 +12,13 @@ from .auth import auth_route
 def api_route(function: Callable[[Univer], Any]):
     async def f(request: web.Request):
         token = decode_token(request.query.get("token"), SECRET)
+        language = request.query.get("lang") or "ru"
         headers = get_headers(request)
         user = get_user(token["username"])
         if user is None:
             return web.Response(status=401, headers=headers)
         username, password, cookies = user
-        univer = Univer(username, password, cookies)
+        univer = Univer(username, password, cookies, language=language)
 
         data = await function(univer)
 
