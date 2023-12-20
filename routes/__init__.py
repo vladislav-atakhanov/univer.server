@@ -1,12 +1,18 @@
 from aiohttp import web
 from univer.univer import Univer
-from dataclasses import asdict
+from dataclasses import asdict, is_dataclass
 from typing import Callable, Any
 
 from ..database import get_user, update_univer_cookies
 from ..utils import SECRET, get_headers, is_dicts_equals
 from ..tokens import decode_token
 from .auth import auth_route
+
+
+def __asdict(value):
+    if is_dataclass(value):
+        return asdict(value)
+    return value
 
 
 def api_route(function: Callable[[Univer], Any]):
@@ -26,9 +32,9 @@ def api_route(function: Callable[[Univer], Any]):
             update_univer_cookies(username, univer.cookies)
 
         if isinstance(data, list):
-            result = [asdict(d) for d in data]
+            result = [__asdict(d) for d in data]
         else:
-            result = asdict(data)
+            result = __asdict(data)
 
         return web.json_response(result, headers=headers)
 
