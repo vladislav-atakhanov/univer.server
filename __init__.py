@@ -9,6 +9,8 @@ from .utils import SECRET, get_headers
 from .routes import api_route, auth
 
 
+VERSION = "Z4tNr7"
+
 __dirname = Path(__file__).parent
 
 DATABASE_NAME = os.getenv("DATABASE_NAME", "univer")
@@ -37,6 +39,12 @@ async def handler(univer: Univer):
 @api_route
 async def handler(univer: Univer):
     return await univer.get_exams()
+
+
+@routes.get("/api/version")
+@api_route
+async def handler(univer: Univer):
+    return VERSION
 
 
 public = __dirname.parent / "client" / "dist"
