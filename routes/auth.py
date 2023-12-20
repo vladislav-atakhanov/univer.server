@@ -1,4 +1,5 @@
 from aiohttp import web
+import os
 
 from univer import Univer
 from univer.exceptions import InvalidCredential
@@ -18,13 +19,15 @@ from ..tokens import (
     decode_token,
 )
 from ..utils import SECRET, get_logger, get_headers
+from ..tokens import get_refresh_token
 
 
 logger = get_logger(__name__)
+logger.info = print
 
 
 async def logout(request: web.Request):
-    token = request.cookies.get("refresh-token", None)
+    token = get_refresh_token(request)
     if token is None:
         logger.info("Refresh-token is None")
     elif not check_refresh_token(token, SECRET):
@@ -39,7 +42,7 @@ async def logout(request: web.Request):
 
 
 async def refresh(request: web.Request):
-    token = request.cookies.get("refresh-token", None)
+    token = get_refresh_token(request)
     headers = get_headers(request)
     if token is None:
         logger.info("Refresh-token is None")
@@ -62,9 +65,15 @@ async def refresh(request: web.Request):
     return send_tokens(tokens, headers)
 
 
+def __demo(username: str, password: str):
+    if username.lower() != "demo" or password.lower() != "demo":
+        return username, password
+    return os.getenv("DEMO_USERNAME"), os.getenv("DEMO_PASSWORD")
+
+
 async def login(request: web.Request):
     body = await request.json()
-    username, password = body["username"], body["password"]
+    username, password = __demo(body["username"], body["password"])
     univer = Univer(username, password)
     headers = get_headers(request)
     try:

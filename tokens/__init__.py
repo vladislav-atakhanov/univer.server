@@ -4,14 +4,15 @@ import jwt
 from ..utils import get_now
 
 
-REFRESH_TOKEN_ALIVE = int(timedelta(hours=100).total_seconds())
-COOKIE_KEY = "refresh-token"
+REFRESH_TOKEN_ALIVE = timedelta(weeks=50).total_seconds()
+ACCESS_TOKEN_ALIVE = timedelta(minutes=10).total_seconds()
+REFRESH_TOKEN_KEY = "token"
 
 
 def create_tokens(username: str, secret: str):
     now = get_now()
     access_token = jwt.encode(
-        {"username": username, "exp": now + 10 * 60},
+        {"username": username, "exp": now + ACCESS_TOKEN_ALIVE},
         secret,
     )
     refresh_token = jwt.encode(
@@ -23,13 +24,16 @@ def create_tokens(username: str, secret: str):
 
 def send_tokens(tokens, headers: dict[str, str]):
     refresh_token, access_token = tokens
-    headers["Set-Cookie"] = f"{COOKIE_KEY}={refresh_token}; HttpOnly"
-    return web.json_response(access_token, headers=headers)
+    return web.json_response([refresh_token, access_token], headers=headers)
 
 
 def clear_token(headers: dict[str, str]):
-    headers["Set-Cookie"] = f"{COOKIE_KEY}=deleted; HttpOnly"
+    headers["Set-Cookie"] = f"{REFRESH_TOKEN_KEY}=deleted; HttpOnly"
     return web.json_response("200 OK", headers=headers)
+
+
+def get_refresh_token(request: web.Request):
+    return request.query.get(REFRESH_TOKEN_KEY)
 
 
 def decode_token(token, secret, verify=True):
