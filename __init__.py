@@ -1,7 +1,7 @@
 import os
 
 from aiohttp import web
-from univer import Univer, InvalidCredential, TimeoutError, AuthorisationError
+from univer import Univer, InvalidCredential, AuthorisationError
 from pathlib import Path
 
 from .database import connect
