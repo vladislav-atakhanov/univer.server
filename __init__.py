@@ -1,7 +1,7 @@
 import os
 
 from aiohttp import web
-from univer import Univer, InvalidCredential, TimeoutError
+from univer import Univer, InvalidCredential, TimeoutError, AuthorisationError
 from pathlib import Path
 
 from .database import connect
@@ -42,9 +42,8 @@ async def handler(univer: Univer):
 
 
 @routes.get("/api/version")
-@api_route
-async def handler(univer: Univer):
-    return VERSION
+async def handler(request: web.Request):
+    return web.json_response(VERSION, headers=get_headers(request))
 
 
 public = __dirname.parent / "client" / "dist"
@@ -67,6 +66,8 @@ async def error_middleware(request: web.Request, handler):
         return web.Response(status=408, headers=headers)
     except InvalidCredential:
         return web.Response(status=401, headers=headers)
+    except AuthorisationError:
+        return web.Response(status=503, headers=headers)
     except web.HTTPException:
         return web.FileResponse(public / "index.html")
 
