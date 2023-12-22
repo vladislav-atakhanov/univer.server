@@ -9,6 +9,7 @@ from ..database import (
     add_user,
     delete_token_from_blacklist,
     is_token_in_blacklist,
+    User,
 )
 from ..tokens import (
     check_access_token,
@@ -82,12 +83,12 @@ async def login(request: web.Request):
     headers = get_headers(request)
     try:
         cookies = await univer.login()
-        add_user(username, password, cookies)
+        add_user(User(username, password, cookies))
         tokens = create_tokens(username, SECRET)
         return send_tokens(tokens, headers)
     except InvalidCredential:
         logger.info(f"{username} - InvalidCredential")
-        return web.Response(status=401)
+        return web.Response(status=401, headers=headers)
 
 
 def __check_auth(request: web.Request):
