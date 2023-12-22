@@ -65,7 +65,7 @@ async def error_middleware(request: web.Request, handler):
     except TimeoutError:
         return web.Response(status=408, headers=headers)
     except InvalidCredential:
-        return web.Response(status=401, headers=headers)
+        return web.Response(status=403, headers=headers)
     except AuthorisationError:
         return web.Response(status=503, headers=headers)
     except web.HTTPException:
