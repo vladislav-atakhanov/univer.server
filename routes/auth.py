@@ -1,7 +1,7 @@
 from aiohttp import web
 import os
 
-from univer import Univer
+from univer import univers
 from univer.exceptions import InvalidCredential
 
 from ..database import (
@@ -71,10 +71,14 @@ def __demo(username: str, password: str):
     return os.getenv("DEMO_USERNAME"), os.getenv("DEMO_PASSWORD")
 
 
+DEFAULT_UNIVER = "kstu"
+
+
 async def login(request: web.Request):
     body = await request.json()
     username, password = __demo(body["username"], body["password"])
-    univer = Univer(username, password)
+    univer_key = body.get("univer", DEFAULT_UNIVER)
+    univer = univers[univer_key](username, password)
     headers = get_headers(request)
     try:
         cookies = await univer.login()
