@@ -1,7 +1,7 @@
 import os
 
 from aiohttp import web
-from univer import Univer, InvalidCredential, AuthorisationError
+from univer import Univer, InvalidCredential, AuthorisationError, TimeoutError
 from pathlib import Path
 
 from .database import connect
@@ -70,6 +70,9 @@ async def error_middleware(request: web.Request, handler):
         return web.Response(status=503, headers=headers)
     except web.HTTPException:
         return web.FileResponse(public / "index.html")
+    except Exception as e:
+        print(type(e), e)
+        return web.Response(status=500, headers=headers)
 
 
 routes.static("/", public, show_index=True)
