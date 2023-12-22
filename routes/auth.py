@@ -72,18 +72,15 @@ def __demo(username: str, password: str):
     return os.getenv("DEMO_USERNAME"), os.getenv("DEMO_PASSWORD")
 
 
-DEFAULT_UNIVER = "kstu"
-
-
 async def login(request: web.Request):
     body = await request.json()
     username, password = __demo(body["username"], body["password"])
-    univer_key = body.get("univer", DEFAULT_UNIVER)
+    univer_key = body.get("univer", "kstu")
     univer = univers[univer_key](username, password)
     headers = get_headers(request)
     try:
         cookies = await univer.login()
-        add_user(User(username, password, cookies))
+        add_user(User(username, password, cookies, univer_key))
         tokens = create_tokens(username, SECRET)
         return send_tokens(tokens, headers)
     except InvalidCredential:

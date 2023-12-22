@@ -10,15 +10,16 @@ class User:
     username: str
     password: str
     cookies: dict[str, str]
+    univer: str
 
 
 def get_user_by_username(username: str):
     user = fetchone("SELECT * FROM User WHERE username=?", username)
     if not user:
         return None
-    _, password, token, session_id = user
+    _, univer, password, token, session_id = user
     cookies = {"ASP.NET_SessionId": session_id, ".ASPXAUTH": token}
-    return User(username, password, cookies)
+    return User(username, password, cookies, univer)
 
 
 def _parse_cookies(cookies: dict[str, str]):
@@ -41,8 +42,9 @@ def _insert_user(user: User):
     session_id, token = _parse_cookies(user.cookies)
     logger.info(f"{user.username} - Log in")
     sql(
-        "INSERT INTO User VALUES (?, ?, ?, ?)",
+        "INSERT INTO User VALUES (?, ?, ?, ?, ?)",
         user.username,
+        user.univer,
         user.password,
         token,
         session_id,

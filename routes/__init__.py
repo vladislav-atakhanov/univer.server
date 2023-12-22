@@ -6,7 +6,7 @@ from typing import Callable, Any
 from ..database import get_user_by_username, update_univer_cookies
 from ..utils import SECRET, get_headers, is_dicts_equals
 from ..tokens import decode_token
-from .auth import auth_route, DEFAULT_UNIVER
+from .auth import auth_route
 
 
 def __asdict(value):
@@ -24,7 +24,9 @@ def api_route(function: Callable[[Univer], Any]):
         if user is None:
             return web.Response(status=401, headers=headers)
 
-        univer = univers[DEFAULT_UNIVER](
+        univer_key = user.univer
+
+        univer = univers[univer_key](
             user.username, user.password, user.cookies, language=language
         )
 
