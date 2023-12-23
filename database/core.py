@@ -23,6 +23,6 @@ def sql(script: str, *parameters):
     return cursor
 
 
-def fetchone(script, *parameters):
+def fetchone(script, *parameters) -> tuple | None:
     cursor.execute(script, parameters)
     return cursor.fetchone()

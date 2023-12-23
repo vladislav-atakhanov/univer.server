@@ -3,7 +3,7 @@ from univer import univers, Univer
 from dataclasses import asdict, is_dataclass
 from typing import Callable, Any
 
-from ..database import get_user_by_username, update_univer_cookies
+from ..database import get_user_by_username, update_univer_cookies, SQLStorage
 from ..utils import SECRET, get_headers, is_dicts_equals
 from ..tokens import decode_token
 from .auth import auth_route
@@ -13,6 +13,9 @@ def __asdict(value):
     if is_dataclass(value):
         return asdict(value)
     return value
+
+
+storage = SQLStorage()
 
 
 def api_route(function: Callable[[Univer], Any]):
@@ -27,7 +30,11 @@ def api_route(function: Callable[[Univer], Any]):
         univer_key = user.univer
 
         univer = univers[univer_key](
-            user.username, user.password, user.cookies, language=language
+            user.username,
+            user.password,
+            user.cookies,
+            language=language,
+            storage=storage,
         )
 
         data = await function(univer)

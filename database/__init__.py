@@ -9,6 +9,7 @@ from .token import (
 )
 
 from .user import add_user, get_user_by_username, User
+from .storage import SQLStorage
 
 logger = create_logger(__name__)
 
