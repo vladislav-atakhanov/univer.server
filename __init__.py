@@ -41,6 +41,12 @@ async def handler(univer: Univer):
     return await univer.get_exams()
 
 
+@routes.get("/api/transcript")
+@api_route
+async def handler(univer: Univer):
+    return await univer.get_transcript()
+
+
 @routes.get("/api/version")
 async def handler(request: web.Request):
     return web.json_response(VERSION, headers=get_headers(request))
