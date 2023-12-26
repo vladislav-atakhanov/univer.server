@@ -11,7 +11,7 @@ from .utils import get_headers, get_now, encrypt
 from .routes import api_route, auth
 
 
-VERSION = "Z4tNr7"
+VERSION = "84a4a631"
 
 __dirname = Path(__file__).parent
 DOCUMENTS = __dirname / "documents"
