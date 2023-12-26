@@ -9,14 +9,14 @@ ACCESS_TOKEN_ALIVE = timedelta(minutes=10).total_seconds()
 REFRESH_TOKEN_KEY = "token"
 
 
-def create_tokens(username: str, secret: str):
+def create_tokens(payload: dict[str, str], secret: str):
     now = get_now()
     access_token = jwt.encode(
-        {"username": username, "exp": now + ACCESS_TOKEN_ALIVE},
+        {**payload, "exp": now + ACCESS_TOKEN_ALIVE},
         secret,
     )
     refresh_token = jwt.encode(
-        {"username": username, "iat": now},
+        {**payload, "iat": now},
         secret,
     )
     return refresh_token, access_token

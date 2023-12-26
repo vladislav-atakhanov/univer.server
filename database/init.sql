@@ -1,10 +1,8 @@
 CREATE TABLE IF NOT EXISTS User (
-	username VARCHAR(255),
-    univer VARCHAR(255),
-	passwd VARCHAR(255) NOT NULL,
-    univer_token VARCHAR(255) NOT NULL,
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+    token VARCHAR(255) NOT NULL,
     session_id VARCHAR(255) NOT NULL,
-    PRIMARY KEY (username, univer)
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS TokenBlacklist (

@@ -7,7 +7,7 @@ from pathlib import Path
 from markdown import markdown
 
 from .database import connect
-from .utils import SECRET, get_headers
+from .utils import get_headers, get_now, encrypt
 from .routes import api_route, auth
 
 
@@ -53,6 +53,15 @@ async def handler(univer: Univer):
 @routes.get("/api/version")
 async def handler(request: web.Request):
     return web.json_response(VERSION, headers=get_headers(request))
+
+
+@routes.get("/api/secret")
+async def handler(request: web.Request):
+    date = get_now()
+    secret = encrypt(f"{date}")
+    return web.json_response(
+        {"date": date, "secret": secret}, headers=get_headers(request)
+    )
 
 
 @routes.get("/api/privacy-policy")

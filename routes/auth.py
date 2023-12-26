@@ -61,7 +61,7 @@ async def refresh(request: web.Request):
     add_token_to_blacklist(token)
     decoded = decode_token(token, SECRET)
     username = decoded["username"]
-    tokens = create_tokens(username, SECRET)
+    tokens = create_tokens(decoded, SECRET)
     logger.info(f"{username} - Tokens updated")
     return send_tokens(tokens, headers)
 
@@ -80,8 +80,10 @@ async def login(request: web.Request):
     headers = get_headers(request)
     try:
         cookies = await univer.login()
-        add_user(User(username, password, cookies, univer_key))
-        tokens = create_tokens(username, SECRET)
+        user_id = add_user(User(None, cookies))
+        tokens = create_tokens(
+            {"username": username, "univer": univer_key, "user": user_id}, SECRET
+        )
         return send_tokens(tokens, headers)
     except InvalidCredential:
         logger.info(f"{username} - InvalidCredential")

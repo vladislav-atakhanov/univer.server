@@ -44,3 +44,15 @@ def get_now():
 
 
 SECRET = readfile(__dirname / "private.key")
+
+
+def encrypt(message: str, key=SECRET):
+    message_length = len(message)
+    key = (key * (message_length // len(key) + 1))[:message_length]
+    result = ""
+    for m, k in zip(message, key):
+        result += chr(ord(m) ^ ord(k))
+    return result
+
+
+decrypt = encrypt
