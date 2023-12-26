@@ -1,8 +1,10 @@
 import os
 
 from aiohttp import web
+from aiofiles import open
 from univer import Univer, InvalidCredential, AuthorisationError, TimeoutError
 from pathlib import Path
+from markdown import markdown
 
 from .database import connect
 from .utils import SECRET, get_headers
@@ -12,6 +14,7 @@ from .routes import api_route, auth
 VERSION = "Z4tNr7"
 
 __dirname = Path(__file__).parent
+DOCUMENTS = __dirname / "documents"
 
 DATABASE_NAME = os.getenv("DATABASE_NAME", "univer")
 connect(__dirname.parent / f"{DATABASE_NAME}.db")
@@ -50,6 +53,17 @@ async def handler(univer: Univer):
 @routes.get("/api/version")
 async def handler(request: web.Request):
     return web.json_response(VERSION, headers=get_headers(request))
+
+
+@routes.get("/api/privacy-policy")
+async def handler(request: web.Request):
+    language = request.query.get("lang") or "ru"
+    path = DOCUMENTS / f"privacy.{language}.md"
+    headers = get_headers(request)
+    async with open(path, "r", encoding="utf-8") as f:
+        content = await f.read()
+        html = markdown(content)
+        return web.json_response(html, headers=headers)
 
 
 public = __dirname.parent / "client" / "dist"
