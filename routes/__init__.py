@@ -1,8 +1,10 @@
+import os
 from aiohttp import web
 from univer import univers, Univer
 from dataclasses import asdict, is_dataclass
 from typing import Callable, Any
 
+from ..exceptions import BadRequest
 from ..database import get_user, update_user, SQLStorage, add_user, User
 from ..utils import SECRET, get_headers, is_dicts_equals, decrypt, encrypt
 from ..tokens import decode_token
@@ -22,7 +24,10 @@ def decrypt_password(query: dict[str, str]):
     date = query["date"]
     encrypted = query["key"]
     key = encrypt(f"{date}")
-    return decrypt(encrypted, key)
+    password = decrypt(encrypted, key)
+    if password == "demo":
+        return os.getenv("DEMO_PASSWORD")
+    return password
 
 
 def __get_cookies(user_id: str | None):
@@ -53,13 +58,16 @@ def api_route(function: Callable[[Univer], Any]):
         headers = get_headers(request)
 
         if request.query.get("key") is None:
-            return web.Response(status=400, headers=headers)
+            raise BadRequest
 
         user_id = token.get("user")
         cookies = __get_cookies(user_id)
         password = decrypt_password(request.query)
 
-        univer: Univer = univers[token["univer"]](
+        univer_key = token.get("univer")
+        if univer_key is None:
+            raise BadRequest
+        univer: Univer = univers[univer_key](
             token["username"],
             password,
             cookies,

@@ -6,6 +6,7 @@ from univer import Univer, InvalidCredential, AuthorisationError, TimeoutError
 from pathlib import Path
 from markdown import markdown
 
+from .exceptions import BadRequest
 from .database import connect
 from .utils import get_headers, get_now, encrypt
 from .routes import api_route, auth
@@ -95,6 +96,8 @@ async def error_middleware(request: web.Request, handler):
         return web.Response(status=408, headers=headers)
     except InvalidCredential:
         return web.Response(status=403, headers=headers)
+    except BadRequest:
+        return web.Response(status=400, headers=headers)
     except AuthorisationError:
         return web.Response(status=503, headers=headers)
     except web.HTTPException:
