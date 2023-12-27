@@ -2,7 +2,7 @@ import os
 
 from aiohttp import web
 from aiofiles import open
-from univer import Univer, InvalidCredential, AuthorisationError, TimeoutError
+from univer import Univer, InvalidCredential, AuthorizationError, TimeoutError
 from pathlib import Path
 from markdown import markdown
 
@@ -98,7 +98,7 @@ async def error_middleware(request: web.Request, handler):
         return web.Response(status=403, headers=headers)
     except BadRequest:
         return web.Response(status=400, headers=headers)
-    except AuthorisationError:
+    except AuthorizationError:
         return web.Response(status=503, headers=headers)
     except web.HTTPException:
         return web.FileResponse(public / "index.html")
