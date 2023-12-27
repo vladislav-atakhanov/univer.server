@@ -36,7 +36,7 @@ def get_refresh_token(request: web.Request):
     return request.query.get(REFRESH_TOKEN_KEY)
 
 
-def decode_token(token, secret, verify=True):
+def decode_token(token, secret, verify=True) -> dict[str, str]:
     return jwt.decode(token, secret, algorithms=["HS256"], verify=verify)
 
 
