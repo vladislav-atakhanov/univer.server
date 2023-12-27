@@ -45,6 +45,15 @@ def update_user(user: User):
 
 def _insert_user(user: User):
     session_id, token = _parse_cookies(user.cookies)
+    if user.id is not None:
+        sql(
+            "INSERT INTO User (id, token, session_id, updated_at) VALUES (?, ?, ?, ?)",
+            user.id,
+            token,
+            session_id,
+            get_now(),
+        )
+        return
     cursor = sql(
         "INSERT INTO User (token, session_id, updated_at) VALUES (?, ?, ?)",
         token,
