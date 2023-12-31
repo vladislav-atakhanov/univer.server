@@ -8,11 +8,13 @@ from markdown import markdown
 
 from .exceptions import BadRequest
 from .database import connect
-from .utils import get_headers, get_now, encrypt
+from .utils import get_headers, get_now, encrypt, get_logger
 from .routes import api_route, auth
 
 
 VERSION = "84a4a631"
+
+logger = get_logger(__name__, format="[%(asctime)s] %(levelname)s | %(message)s")
 
 __dirname = Path(__file__).parent
 DOCUMENTS = __dirname / "documents"
@@ -82,11 +84,9 @@ public = __dirname.parent / "client" / "dist"
 @web.middleware
 async def error_middleware(request: web.Request, handler):
     headers = get_headers(request)
-    print(f"{request.method} {request.path}")
+    index_html = public / "index.html"
     if request.path == "/":
-        return web.FileResponse(
-            public / "index.html",
-        )
+        return web.FileResponse(index_html)
 
     try:
         response = await handler(request)
@@ -101,16 +101,25 @@ async def error_middleware(request: web.Request, handler):
     except AuthorizationError:
         return web.Response(status=503, headers=headers)
     except web.HTTPException:
-        return web.FileResponse(public / "index.html")
+        return web.FileResponse(index_html)
     except Exception as e:
-        print(type(e), e)
+        logger.exception(e)
         return web.Response(status=500, headers=headers)
+
+
+@web.middleware
+async def logger_middleware(request: web.Request, handler):
+    request_id = hex(get_now())[2:]
+    logger.info(f"{request_id} - {request.method} {request.path}")
+    response: web.Response = await handler(request)
+    logger.info(f"{request_id} - {response.status}")
+    return response
 
 
 routes.static("/", public, show_index=True)
 
 
 def run(port=7435):
-    app = web.Application(middlewares=[error_middleware])
+    app = web.Application(middlewares=[logger_middleware, error_middleware])
     app.add_routes(routes)
     web.run_app(app, port=port)
