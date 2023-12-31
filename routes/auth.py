@@ -24,7 +24,6 @@ from ..tokens import get_refresh_token
 
 
 logger = get_logger(__name__)
-logger.info = print
 
 
 async def logout(request: web.Request):

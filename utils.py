@@ -27,13 +27,12 @@ def is_dicts_equals(x: dict, y: dict):
     return len(shared_items) == len(x)
 
 
-def get_logger(name):
+def get_logger(name, format="[%(asctime)s] %(name)s | %(levelname)s | %(message)s"):
     logger = logging.getLogger(name)
+    logger.setLevel(logging.DEBUG)
     handler = logging.StreamHandler(sys.stdout)
     handler.setLevel(logging.DEBUG)
-    formatter = logging.Formatter(
-        "[%(asctime)s] %(name)s | %(levelname)s | %(message)s"
-    )
+    formatter = logging.Formatter(format)
     handler.setFormatter(formatter)
     logger.addHandler(handler)
     return logger
