@@ -10,6 +10,8 @@ from ..utils import SECRET, get_headers, is_dicts_equals, decrypt, encrypt
 from ..tokens import decode_token
 from .auth import auth_route
 
+from inspect import signature
+
 
 def __asdict(value):
     if is_dataclass(value):
@@ -39,46 +41,56 @@ def __get_cookies(user_id: str | None):
     return user.cookies
 
 
-def __update_cookies(user_id: str | None, cookies: dict[str, str]):
-    if user_id is None:
-        return
-    user = get_user(user_id)
+def __update_cookies(username: str, cookies: dict[str, str]):
+    user = get_user(username)
     if user is None:
-        add_user(User(user_id, cookies))
+        add_user(User(username, cookies))
         return
     if not is_dicts_equals(user.cookies, cookies):
         user.cookies = cookies
         update_user(user)
 
 
-def api_route(function: Callable[[Univer], Any]):
+def get_univer(request: web.Request) -> Univer:
+    token = decode_token(request.query.get("token"), SECRET)
+    language = request.query.get("lang") or "ru"
+
+    if request.query.get("key") is None:
+        raise BadRequest
+
+    user_id = token.get("username")
+    cookies = __get_cookies(user_id)
+    password = decrypt_password(request.query)
+
+    univer_key = token.get("univer")
+    if univer_key is None:
+        raise BadRequest
+
+    return univers[univer_key](
+        token["username"],
+        password,
+        cookies,
+        language=language,
+        storage=storage,
+    )
+
+
+def api_route(function: Callable[[Univer], Any] | Callable[[Univer, web.Request], Any]):
     async def f(request: web.Request):
-        token = decode_token(request.query.get("token"), SECRET)
-        language = request.query.get("lang") or "ru"
         headers = get_headers(request)
+        univer = get_univer(request)
 
-        if request.query.get("key") is None:
-            raise BadRequest
-
-        user_id = token.get("user")
-        cookies = __get_cookies(user_id)
-        password = decrypt_password(request.query)
-
-        univer_key = token.get("univer")
-        if univer_key is None:
-            raise BadRequest
-        univer: Univer = univers[univer_key](
-            token["username"],
-            password,
-            cookies,
-            language=language,
-            storage=storage,
+        s = signature(function)
+        data = (
+            await function(univer, request)
+            if len(s.parameters) == 2
+            else await function(univer)
         )
 
-        data = await function(univer)
+        __update_cookies(univer.username, univer.cookies)
 
-        __update_cookies(user_id, univer.cookies)
-
+        if isinstance(data, web.Response):
+            return web.Response(body=data.body, headers=headers)
         if isinstance(data, list):
             result = [__asdict(d) for d in data]
         else:

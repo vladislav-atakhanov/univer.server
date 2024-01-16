@@ -79,10 +79,8 @@ async def login(request: web.Request):
     headers = get_headers(request)
     try:
         cookies = await univer.login()
-        user_id = add_user(User(None, cookies))
-        tokens = create_tokens(
-            {"username": username, "univer": univer_key, "user": user_id}, SECRET
-        )
+        add_user(User(username, cookies))
+        tokens = create_tokens({"username": username, "univer": univer_key}, SECRET)
         return send_tokens(tokens, headers)
     except InvalidCredential:
         logger.info(f"{username} - InvalidCredential")

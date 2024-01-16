@@ -85,7 +85,19 @@ public = __dirname.parent / "client" / "dist"
 async def error_middleware(request: web.Request, handler):
     headers = get_headers(request)
     index_html = public / "index.html"
-    if request.path == "/":
+    path = request.path
+
+    is_api = path.startswith("/api/")
+    is_auth = path.startswith("/auth/")
+
+    file_path = public / path[1:]
+    if file_path.is_dir():
+        file_path = file_path / "index.html"
+
+    if file_path.exists():
+        return web.FileResponse(file_path)
+
+    if not any([is_api, is_auth]):
         return web.FileResponse(index_html)
 
     try:
@@ -114,9 +126,6 @@ async def logger_middleware(request: web.Request, handler):
     response: web.Response = await handler(request)
     logger.info(f"{request_id} - {response.status}")
     return response
-
-
-routes.static("/", public, show_index=True)
 
 
 def run(port=7435):
