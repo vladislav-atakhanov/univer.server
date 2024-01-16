@@ -9,8 +9,7 @@ from markdown import markdown
 from .exceptions import BadRequest
 from .database import connect
 from .utils import get_headers, get_now, encrypt, get_logger
-from .routes import api_route, auth
-
+from .routes import api_route, get_univer, auth
 
 VERSION = "84a4a631"
 
@@ -33,6 +32,42 @@ routes.get("/auth/refresh")(auth.refresh)
 @api_route
 async def handler(univer: Univer):
     return await univer.get_attestation()
+
+
+@routes.get("/api/umkd")
+@api_route
+async def handler(univer: Univer):
+    return await univer.get_umkd()
+
+
+@routes.get("/api/umkd/{subject}")
+@api_route
+async def handler(univer: Univer, request: web.Request):
+    subject = request.match_info["subject"]
+    files = await univer.get_umkd_files(subject)
+    for file in files:
+        file.url = f"/api/download{file.url}"
+    return files
+
+
+@routes.get("/api/download/{path:.*}")
+async def handler(request: web.Request):
+    path = "/" + request.match_info["path"]
+    print(path)
+    univer = get_univer(request)
+
+    generator = univer.download_file(path)
+    file_headers = await anext(generator)
+    headers = get_headers(request)
+
+    for key in "Content-Length", "Content-Type", "Content-Disposition":
+        headers[key] = file_headers.get(key)
+
+    response = web.StreamResponse(headers=headers)
+    await response.prepare(request)
+    async for chunk in generator:
+        await response.write(chunk)
+    return response
 
 
 @routes.get("/api/schedule")
