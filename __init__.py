@@ -11,7 +11,7 @@ from .database import connect
 from .utils import get_headers, get_now, encrypt, get_logger
 from .routes import api_route, get_univer, auth
 
-VERSION = "84a4a631"
+VERSION = "VPjRDPsy"
 
 logger = get_logger(__name__, format="[%(asctime)s] %(levelname)s | %(message)s")
 
@@ -113,28 +113,9 @@ async def handler(request: web.Request):
         return web.json_response(html, headers=headers)
 
 
-public = __dirname.parent / "client" / "dist"
-
-
 @web.middleware
 async def error_middleware(request: web.Request, handler):
     headers = get_headers(request)
-    index_html = public / "index.html"
-    path = request.path
-
-    is_api = path.startswith("/api/")
-    is_auth = path.startswith("/auth/")
-
-    file_path = public / path[1:]
-    if file_path.is_dir():
-        file_path = file_path / "index.html"
-
-    if file_path.exists():
-        return web.FileResponse(file_path)
-
-    if not any([is_api, is_auth]):
-        return web.FileResponse(index_html)
-
     try:
         response = await handler(request)
         if response.status != 404:
@@ -148,7 +129,7 @@ async def error_middleware(request: web.Request, handler):
     except AuthorizationError:
         return web.Response(status=503, headers=headers)
     except web.HTTPException:
-        return web.FileResponse(index_html)
+        return web.Response(status=404)
     except Exception as e:
         logger.exception(e)
         return web.Response(status=500, headers=headers)
