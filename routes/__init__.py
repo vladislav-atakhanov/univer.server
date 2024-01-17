@@ -41,35 +41,43 @@ def __get_cookies(user_id: str | None):
     return user.cookies
 
 
-def __update_cookies(username: str, cookies: dict[str, str]):
-    user = get_user(username)
+def __update_cookies(user_id: str, cookies: dict[str, str]):
+    user = get_user(user_id)
     if user is None:
-        add_user(User(username, cookies))
+        add_user(User(user_id, cookies))
         return
     if not is_dicts_equals(user.cookies, cookies):
         user.cookies = cookies
         update_user(user)
 
 
-def get_univer(request: web.Request) -> Univer:
+def get_user_from_request(request: web.Request):
     token = decode_token(request.query.get("token"), SECRET)
+    username = token.get("username")
+    univer = token.get("univer")
+    user_id = encrypt(username, univer)
+    return User(
+        id=user_id, cookies=__get_cookies(user_id), username=username, univer=univer
+    )
+
+
+def get_univer(request: web.Request, user=None) -> Univer:
     language = request.query.get("lang") or "ru"
 
     if request.query.get("key") is None:
         raise BadRequest
 
-    user_id = token.get("username")
-    cookies = __get_cookies(user_id)
+    if user is None:
+        user = get_user_from_request(request)
     password = decrypt_password(request.query)
 
-    univer_key = token.get("univer")
-    if univer_key is None:
+    if user.univer is None:
         raise BadRequest
 
-    return univers[univer_key](
-        token["username"],
+    return univers[user.univer](
+        user.username,
         password,
-        cookies,
+        cookies=user.cookies,
         language=language,
         storage=storage,
     )
@@ -78,7 +86,8 @@ def get_univer(request: web.Request) -> Univer:
 def api_route(function: Callable[[Univer], Any] | Callable[[Univer, web.Request], Any]):
     async def f(request: web.Request):
         headers = get_headers(request)
-        univer = get_univer(request)
+        user = get_user_from_request(request)
+        univer = get_univer(request, user=user)
 
         s = signature(function)
         data = (
@@ -87,7 +96,7 @@ def api_route(function: Callable[[Univer], Any] | Callable[[Univer, web.Request]
             else await function(univer)
         )
 
-        __update_cookies(univer.username, univer.cookies)
+        __update_cookies(user.id, univer.cookies)
 
         if isinstance(data, web.Response):
             return web.Response(body=data.body, headers=headers)

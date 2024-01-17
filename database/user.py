@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from .logger import create_logger
 from .core import fetchone, sql
 from datetime import datetime, timezone
@@ -12,19 +12,21 @@ def get_now():
 
 @dataclass
 class User:
-    username: str
+    id: str
     cookies: dict[str, str]
+    username: str = field(default="")
+    univer: str = field(default="")
 
 
-def get_user(username: str):
-    if username is None:
+def get_user(user_id: str):
+    if user_id is None:
         return None
-    user = fetchone("SELECT * FROM User WHERE username=?", username)
+    user = fetchone("SELECT * FROM User WHERE id=?", user_id)
     if not user:
         return None
     _, token, session_id, *_ = user
     cookies = {"ASP.NET_SessionId": session_id, ".ASPXAUTH": token}
-    return User(username, cookies)
+    return User(user_id, cookies)
 
 
 def _parse_cookies(cookies: dict[str, str]):
@@ -33,21 +35,21 @@ def _parse_cookies(cookies: dict[str, str]):
 
 def update_user(user: User):
     session_id, token = _parse_cookies(user.cookies)
-    logger.info(f"{user.username} - Update")
+    logger.info(f"{user.id} - Update")
     sql(
-        "UPDATE User SET token=?, session_id=?, updated_at=? WHERE username=?",
+        "UPDATE User SET token=?, session_id=?, updated_at=? WHERE id=?",
         token,
         session_id,
         get_now(),
-        user.username,
+        user.id,
     )
 
 
 def _insert_user(user: User):
     session_id, token = _parse_cookies(user.cookies)
     sql(
-        "INSERT INTO User (username, token, session_id, updated_at) VALUES (?, ?, ?, ?)",
-        user.username,
+        "INSERT INTO User (id, token, session_id, updated_at) VALUES (?, ?, ?, ?)",
+        user.id,
         token,
         session_id,
         get_now(),
@@ -55,7 +57,7 @@ def _insert_user(user: User):
 
 
 def add_user(user: User):
-    db_user = get_user(user.username)
+    db_user = get_user(user.id)
     action = update_user if db_user else _insert_user
     action(user)
-    return user.username
+    return user.id
