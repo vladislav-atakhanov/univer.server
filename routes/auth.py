@@ -1,9 +1,9 @@
 import os
 from aiohttp import web
 from univer import get_univer
-from univer.exceptions import InvalidCredential
+from univer.exceptions import InvalidCredential, ForbiddenException
 from ..utils import get_logger, get_headers
-
+from ..exceptions import BadRequest
 
 logger = get_logger(__name__)
 
@@ -47,17 +47,14 @@ async def login(request: web.Request):
 
 
 def __check_auth(request: web.Request):
+    if "token" in request.query:
+        raise BadRequest
     cookies = request.cookies
-
-    def check(key):
-        if key not in cookies:
-            return False
-        return cookies.get(key) != DELETED
-
     for key in COOKIE_KEYS:
-        if not check(key):
-            headers = get_headers(request)
-            return web.Response(status=401, headers=headers)
+        if key not in cookies:
+            raise ForbiddenException
+        if cookies.get(key) == DELETED:
+            raise InvalidCredential
 
 
 def auth_route(function):
