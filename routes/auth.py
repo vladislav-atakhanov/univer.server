@@ -1,68 +1,25 @@
-from aiohttp import web
 import os
-
-from univer import univers
+from aiohttp import web
+from univer import get_univer
 from univer.exceptions import InvalidCredential
-
-from ..database import (
-    add_token_to_blacklist,
-    add_user,
-    delete_token_from_blacklist,
-    is_token_in_blacklist,
-    User,
-)
-from ..tokens import (
-    check_access_token,
-    check_refresh_token,
-    clear_token,
-    create_tokens,
-    send_tokens,
-    decode_token,
-)
-from ..utils import SECRET, get_logger, get_headers
-from ..tokens import get_refresh_token
+from ..utils import get_logger, get_headers
 
 
 logger = get_logger(__name__)
 
+DELETED = "null"
+COOKIE_KEYS = "token", "session_id", "univer", "username"
+
 
 async def logout(request: web.Request):
-    token = get_refresh_token(request)
-    if token is None:
-        logger.info("Refresh-token is None")
-    elif not check_refresh_token(token, SECRET):
-        delete_token_from_blacklist(token)
-        logger.info("Invalid refresh-token")
-    elif not is_token_in_blacklist(token):
-        logger.info("Token added to blacklist")
-        add_token_to_blacklist(token)
-
     headers = get_headers(request)
-    return clear_token(headers)
 
-
-async def refresh(request: web.Request):
-    token = get_refresh_token(request)
-    headers = get_headers(request)
-    if token is None:
-        logger.info("Refresh-token is None")
-        return web.Response(status=401, headers=headers)
-
-    if not check_refresh_token(token, SECRET):
-        delete_token_from_blacklist(token)
-        logger.info("Invalid refresh-token")
-        return web.Response(status=401, headers=headers)
-
-    if is_token_in_blacklist(token):
-        logger.info("Refresh-token in blacklist")
-        return web.Response(status=401, headers=headers)
-
-    add_token_to_blacklist(token)
-    decoded = decode_token(token, SECRET)
-    username = decoded["username"]
-    tokens = create_tokens(decoded, SECRET)
-    logger.info(f"{username} - Tokens updated")
-    return send_tokens(tokens, headers)
+    for key in COOKIE_KEYS:
+        headers.add(
+            "Set-Cookie",
+            f"{key}={DELETED}; Path=/; HttpOnly; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+        )
+    return web.Response(status=200, headers=headers)
 
 
 def __demo(username: str, password: str):
@@ -75,30 +32,32 @@ async def login(request: web.Request):
     body = await request.json()
     username, password = __demo(body["username"], body["password"])
     univer_key = body.get("univer", "kstu")
-    univer = univers[univer_key](username, password)
+    univer = get_univer(univer_key)()
+    cookies = await univer.login(username, password)
     headers = get_headers(request)
     try:
-        cookies = await univer.login()
-        add_user(User(username, cookies))
-        tokens = create_tokens({"username": username, "univer": univer_key}, SECRET)
-        return send_tokens(tokens, headers)
+        headers.add("Set-Cookie", f"token={cookies.token}; Path=/; HttpOnly;")
+        headers.add("Set-Cookie", f"session_id={cookies.session_id}; Path=/; HttpOnly")
+        headers.add("Set-Cookie", f"username={cookies.username}; Path=/; HttpOnly")
+        headers.add("Set-Cookie", f"univer={univer_key}; Path=/; HttpOnly")
+        return web.Response(status=200, headers=headers)
     except InvalidCredential:
         logger.info(f"{username} - InvalidCredential")
         return web.Response(status=401, headers=headers)
 
 
 def __check_auth(request: web.Request):
-    token = request.query.get("token")
+    cookies = request.cookies
 
-    headers = get_headers(request)
-    if not check_access_token(token, SECRET):
-        logger.info("Invalid access token")
-        return web.Response(status=401, headers=headers)
-    try:
-        token = decode_token(token, SECRET)
-    except:
-        logger.info(f"Unknown username={token['username']}")
-        return web.Response(status=401, headers=headers)
+    def check(key):
+        if key not in cookies:
+            return False
+        return cookies.get(key) != DELETED
+
+    for key in COOKIE_KEYS:
+        if not check(key):
+            headers = get_headers(request)
+            return web.Response(status=401, headers=headers)
 
 
 def auth_route(function):

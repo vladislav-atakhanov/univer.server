@@ -1,16 +1,31 @@
-import os
 from aiohttp import web
-from univer import univers, Univer
+from univer import get_univer, Univer, UserCookies, ForbiddenException
 from dataclasses import asdict, is_dataclass
 from typing import Callable, Any
 
-from ..exceptions import BadRequest
-from ..database import get_user, update_user, SQLStorage, add_user, User
-from ..utils import SECRET, get_headers, is_dicts_equals, decrypt, encrypt
-from ..tokens import decode_token
+from ..database import SQLStorage
+from ..utils import get_headers
 from .auth import auth_route
 
 from inspect import signature
+
+
+storage = SQLStorage()
+
+
+def get_univer_from_request(request: web.Request) -> Univer:
+    language = request.query.get("lang") or "ru"
+
+    cookies = request.cookies
+    return get_univer(request.cookies["univer"])(
+        cookies=UserCookies(
+            token=cookies["token"],
+            session_id=cookies["session_id"],
+            username=cookies.get("username", "<unknown>"),
+        ),
+        language=language,
+        storage=storage,
+    )
 
 
 def __asdict(value):
@@ -19,75 +34,10 @@ def __asdict(value):
     return value
 
 
-storage = SQLStorage()
-
-
-def decrypt_password(query: dict[str, str]):
-    date = query["date"]
-    encrypted = query["key"]
-    key = encrypt(f"{date}")
-    password = decrypt(encrypted, key)
-    if password == "demo":
-        return os.getenv("DEMO_PASSWORD")
-    return password
-
-
-def __get_cookies(user_id: str | None):
-    if user_id is None:
-        return None
-    user = get_user(user_id)
-    if user is None:
-        return None
-    return user.cookies
-
-
-def __update_cookies(user_id: str, cookies: dict[str, str]):
-    user = get_user(user_id)
-    if user is None:
-        add_user(User(user_id, cookies))
-        return
-    if not is_dicts_equals(user.cookies, cookies):
-        user.cookies = cookies
-        update_user(user)
-
-
-def get_user_from_request(request: web.Request):
-    token = decode_token(request.query.get("token"), SECRET)
-    username = token.get("username")
-    univer = token.get("univer")
-    user_id = encrypt(username, univer)
-    return User(
-        id=user_id, cookies=__get_cookies(user_id), username=username, univer=univer
-    )
-
-
-def get_univer(request: web.Request, user=None) -> Univer:
-    language = request.query.get("lang") or "ru"
-
-    if request.query.get("key") is None:
-        raise BadRequest
-
-    if user is None:
-        user = get_user_from_request(request)
-    password = decrypt_password(request.query)
-
-    if user.univer is None:
-        raise BadRequest
-
-    return univers[user.univer](
-        user.username,
-        password,
-        cookies=user.cookies,
-        language=language,
-        storage=storage,
-    )
-
-
 def api_route(function: Callable[[Univer], Any] | Callable[[Univer, web.Request], Any]):
     async def f(request: web.Request):
         headers = get_headers(request)
-        user = get_user_from_request(request)
-        univer = get_univer(request, user=user)
+        univer = get_univer_from_request(request)
 
         s = signature(function)
         data = (
@@ -95,8 +45,6 @@ def api_route(function: Callable[[Univer], Any] | Callable[[Univer, web.Request]
             if len(s.parameters) == 2
             else await function(univer)
         )
-
-        __update_cookies(user.id, univer.cookies)
 
         if isinstance(data, web.Response):
             return web.Response(body=data.body, headers=headers)

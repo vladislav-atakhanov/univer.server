@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 import logging, sys
 from pathlib import Path
 from aiohttp import web
+from multidict import CIMultiDict
 
 __dirname = Path(__file__).parent
 
@@ -11,10 +12,11 @@ def get_headers(request: web.Request):
     origin = request.headers.get("Origin")
     allowed_origin = f"https://{host},http://{host}" if origin is None else origin
 
-    return {
-        "Access-Control-Allow-Origin": allowed_origin,
-        "Access-Control-Allow-Credentials": "true",
-    }
+    headers = CIMultiDict()
+    headers.add("Access-Control-Allow-Origin", allowed_origin)
+    headers.add("Access-Control-Allow-Credentials", "true")
+
+    return headers
 
 
 def readfile(path: str):

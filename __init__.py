@@ -2,16 +2,16 @@ import os
 
 from aiohttp import web
 from aiofiles import open
-from univer import Univer, InvalidCredential, AuthorizationError, TimeoutError
+from univer import Univer, InvalidCredential, TimeoutError, ForbiddenException
 from pathlib import Path
 from markdown import markdown
 
 from .exceptions import BadRequest
 from .database import connect
 from .utils import get_headers, get_now, encrypt, get_logger
-from .routes import api_route, get_univer, auth
+from .routes import api_route, get_univer_from_request, auth
 
-VERSION = "VPjRDPsy"
+VERSION = "Ps9Oynpy"
 
 logger = get_logger(__name__, format="[%(asctime)s] %(levelname)s | %(message)s")
 
@@ -25,7 +25,6 @@ connect(__dirname.parent / f"{DATABASE_NAME}.db")
 routes = web.RouteTableDef()
 routes.post("/auth/login")(auth.login)
 routes.get("/auth/logout")(auth.logout)
-routes.get("/auth/refresh")(auth.refresh)
 
 
 @routes.get("/api/attestation")
@@ -54,7 +53,7 @@ async def handler(univer: Univer, request: web.Request):
 async def handler(request: web.Request):
     path = "/" + request.match_info["path"]
     print(path)
-    univer = get_univer(request)
+    univer = get_univer_from_request(request)
 
     generator = univer.download_file(path)
     file_headers = await anext(generator)
@@ -126,8 +125,8 @@ async def error_middleware(request: web.Request, handler):
         return web.Response(status=403, headers=headers)
     except BadRequest:
         return web.Response(status=400, headers=headers)
-    except AuthorizationError:
-        return web.Response(status=503, headers=headers)
+    except ForbiddenException:
+        return web.Response(status=401, headers=headers)
     except web.HTTPException:
         return web.Response(status=404)
     except Exception as e:

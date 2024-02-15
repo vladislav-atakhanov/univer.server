@@ -27,11 +27,6 @@ def send_tokens(tokens, headers: dict[str, str]):
     return web.json_response([refresh_token, access_token], headers=headers)
 
 
-def clear_token(headers: dict[str, str]):
-    headers["Set-Cookie"] = f"{REFRESH_TOKEN_KEY}=deleted; HttpOnly"
-    return web.json_response("200 OK", headers=headers)
-
-
 def get_refresh_token(request: web.Request):
     return request.query.get(REFRESH_TOKEN_KEY)
 
