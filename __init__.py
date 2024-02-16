@@ -112,6 +112,15 @@ async def handler(request: web.Request):
         return web.json_response(html, headers=headers)
 
 
+def clear_cookies(request, headers):
+    for key in request.cookies:
+        headers.add(
+            "Set-Cookie",
+            f"{key}=null; Path=/; HttpOnly; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+        )
+    return headers
+
+
 @web.middleware
 async def error_middleware(request: web.Request, handler):
     headers = get_headers(request)
@@ -126,7 +135,7 @@ async def error_middleware(request: web.Request, handler):
     except BadRequest:
         return web.Response(status=400, headers=headers)
     except ForbiddenException:
-        return web.Response(status=401, headers=headers)
+        return web.Response(status=401, headers=clear_cookies(request, headers))
     except web.HTTPException:
         return web.Response(status=404)
     except Exception as e:

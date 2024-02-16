@@ -16,13 +16,8 @@ storage = SQLStorage()
 def get_univer_from_request(request: web.Request) -> Univer:
     language = request.query.get("lang") or "ru"
 
-    cookies = request.cookies
     return get_univer(request.cookies["univer"])(
-        cookies=UserCookies(
-            token=cookies["token"],
-            session_id=cookies["session_id"],
-            username=cookies.get("username", "<unknown>"),
-        ),
+        cookies=UserCookies.from_cookies(request.cookies),
         language=language,
         storage=storage,
     )
@@ -45,7 +40,8 @@ def api_route(function: Callable[[Univer], Any] | Callable[[Univer, web.Request]
             if len(s.parameters) == 2
             else await function(univer)
         )
-
+        if isinstance(data, web.HTTPException):
+            return data
         if isinstance(data, web.Response):
             return web.Response(body=data.body, headers=headers)
         if isinstance(data, list):

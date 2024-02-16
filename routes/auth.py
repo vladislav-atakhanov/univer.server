@@ -8,13 +8,11 @@ from ..exceptions import BadRequest
 logger = get_logger(__name__)
 
 DELETED = "null"
-COOKIE_KEYS = "token", "session_id", "univer", "username"
 
 
 async def logout(request: web.Request):
     headers = get_headers(request)
-
-    for key in COOKIE_KEYS:
+    for key in request.cookies:
         headers.add(
             "Set-Cookie",
             f"{key}={DELETED}; Path=/; HttpOnly; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
@@ -36,9 +34,8 @@ async def login(request: web.Request):
     cookies = await univer.login(username, password)
     headers = get_headers(request)
     try:
-        headers.add("Set-Cookie", f"token={cookies.token}; Path=/; HttpOnly;")
-        headers.add("Set-Cookie", f"session_id={cookies.session_id}; Path=/; HttpOnly")
-        headers.add("Set-Cookie", f"username={cookies.username}; Path=/; HttpOnly")
+        for key, value in cookies.items():
+            headers.add("Set-Cookie", f"{key}={value}; Path=/; HttpOnly")
         headers.add("Set-Cookie", f"univer={univer_key}; Path=/; HttpOnly")
         return web.Response(status=200, headers=headers)
     except InvalidCredential:
@@ -49,11 +46,12 @@ async def login(request: web.Request):
 def __check_auth(request: web.Request):
     if "token" in request.query:
         raise BadRequest
-    cookies = request.cookies
-    for key in COOKIE_KEYS:
-        if key not in cookies:
-            raise ForbiddenException
-        if cookies.get(key) == DELETED:
+
+    if "user_login" not in request.cookies:
+        raise ForbiddenException
+
+    for value in request.cookies.values():
+        if value == DELETED:
             raise InvalidCredential
 
 
