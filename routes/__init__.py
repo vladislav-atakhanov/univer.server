@@ -1,5 +1,5 @@
 from aiohttp import web
-from univer import get_univer, Univer, UserCookies, ForbiddenException
+from univer import get_univer, Univer, UserCookies
 from dataclasses import asdict, is_dataclass
 from typing import Callable, Any
 
