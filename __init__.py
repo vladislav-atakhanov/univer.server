@@ -8,7 +8,7 @@ from markdown import markdown
 
 from .exceptions import BadRequest
 from .database import connect
-from .utils import get_headers, get_now, encrypt, get_logger
+from .utils import get_headers, get_now, get_logger
 from .routes import api_route, get_univer_from_request, auth
 
 VERSION = "Ps9Oynpy"
@@ -94,11 +94,7 @@ async def handler(request: web.Request):
 
 @routes.get("/api/secret")
 async def handler(request: web.Request):
-    date = get_now()
-    secret = encrypt(f"{date}")
-    return web.json_response(
-        {"date": date, "secret": secret}, headers=get_headers(request)
-    )
+    return web.Response(status=400, headers=get_headers(request))
 
 
 @routes.get("/api/privacy-policy")
@@ -145,7 +141,7 @@ async def error_middleware(request: web.Request, handler):
 
 @web.middleware
 async def logger_middleware(request: web.Request, handler):
-    request_id = hex(get_now())[2:]
+    request_id = request.cookies.get("user_login", hex(get_now())[2:])
     logger.info(f"{request_id} - {request.method} {request.path}")
     response: web.Response = await handler(request)
     logger.info(f"{request_id} - {response.status}")
