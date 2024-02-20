@@ -9,7 +9,7 @@ from markdown import markdown
 from .exceptions import BadRequest
 from .database import connect
 from .utils import get_headers, get_now, get_logger
-from .routes import api_route, get_univer_from_request, auth
+from .routes import api_route, get_univer_from_request, auth, storage
 
 VERSION = "Ps9Oynpy"
 
@@ -141,7 +141,12 @@ async def error_middleware(request: web.Request, handler):
 
 @web.middleware
 async def logger_middleware(request: web.Request, handler):
-    request_id = request.cookies.get("user_login", hex(get_now())[2:])
+    now = get_now()
+    request_id = request.cookies.get("user_login", hex(now)[2:])
+    univer_key = request.cookies.get("univer")
+    if univer_key is not None:
+        storage[f"user-{request_id}"] = univer_key, now
+
     logger.info(f"{request_id} - {request.method} {request.path}")
     response: web.Response = await handler(request)
     logger.info(f"{request_id} - {response.status}")
