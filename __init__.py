@@ -100,7 +100,7 @@ async def handler(request: web.Request):
 @routes.get("/api/privacy-policy")
 async def handler(request: web.Request):
     language = request.query.get("lang") or "ru"
-    path = DOCUMENTS / f"privacy.{language}.md"
+    path = DOCUMENTS / "privacy" / f"{language}.md"
     headers = get_headers(request)
     async with open(path, "r", encoding="utf-8") as f:
         content = await f.read()
