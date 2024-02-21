@@ -1,13 +1,13 @@
+import asyncio
 import os
 
 from aiohttp import web
-from aiofiles import open
 from univer import Univer, InvalidCredential, TimeoutError, ForbiddenException
 from pathlib import Path
-from markdown import markdown
 
 from .exceptions import BadRequest
 from .database import connect
+from .md import read_markdown, get_markdown_title, with_content
 from .utils import get_headers, get_now, get_logger
 from .routes import api_route, get_univer_from_request, auth, storage
 
@@ -52,7 +52,6 @@ async def handler(univer: Univer, request: web.Request):
 @routes.get("/api/download/{path:.*}")
 async def handler(request: web.Request):
     path = "/" + request.match_info["path"]
-    print(path)
     univer = get_univer_from_request(request)
 
     generator = univer.download_file(path)
@@ -97,15 +96,46 @@ async def handler(request: web.Request):
     return web.Response(status=400, headers=get_headers(request))
 
 
+@routes.get("/faq")
+async def handler(request: web.Request):
+    language = request.query.get("lang") or "ru"
+    faq_folder = DOCUMENTS / "faq" / language
+
+    async def get_faq(path: Path):
+        return {"id": path.name[:-3], "label": await get_markdown_title(path)}
+
+    result = await asyncio.gather(
+        *(get_faq(path) for path in faq_folder.iterdir() if path.name.endswith(".md"))
+    )
+    return web.json_response(result, headers=get_headers(request))
+
+
+@routes.get("/faq/{path:.*}")
+async def handler(request: web.Request):
+    language = request.query.get("lang") or "ru"
+    faq_folder = DOCUMENTS / "faq" / language
+    filename = request.match_info["path"] + ".md"
+    path = faq_folder / filename
+    headers = get_headers(request)
+    if not path.is_file():
+        return web.Response(status=404, headers=headers)
+
+    html = await read_markdown(path)
+
+    return web.Response(
+        status=200,
+        body=await with_content(html),
+        content_type="text/html",
+        headers=headers,
+    )
+
+
 @routes.get("/api/privacy-policy")
 async def handler(request: web.Request):
     language = request.query.get("lang") or "ru"
     path = DOCUMENTS / "privacy" / f"{language}.md"
     headers = get_headers(request)
-    async with open(path, "r", encoding="utf-8") as f:
-        content = await f.read()
-        html = markdown(content)
-        return web.json_response(html, headers=headers)
+    return web.json_response(await read_markdown(path), headers=headers)
 
 
 def clear_cookies(request, headers):
