@@ -104,8 +104,15 @@ async def handler(request: web.Request):
     async def get_faq(path: Path):
         return {"id": path.name[:-3], "label": await get_markdown_title(path)}
 
-    result = await asyncio.gather(
-        *(get_faq(path) for path in faq_folder.iterdir() if path.name.endswith(".md"))
+    result = sorted(
+        await asyncio.gather(
+            *(
+                get_faq(path)
+                for path in faq_folder.iterdir()
+                if path.name.endswith(".md")
+            )
+        ),
+        key=lambda f: f["id"],
     )
     return web.json_response(result, headers=get_headers(request))
 
