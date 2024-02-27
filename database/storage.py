@@ -11,7 +11,7 @@ def Subject(key: str):
 
 
 def Username(key: str):
-    return key[len("user-") :]
+    return key[len("user-") :].lower()
 
 
 class SQLStorage(Storage):
@@ -63,6 +63,7 @@ class SQLStorage(Storage):
         if key.startswith("user-"):
             username = Username(key)
             univer, last_visit = value
+            univer = univer.lower()
             if key in self:
                 return sql(
                     "UPDATE User SET univer=?, last_visit=? WHERE username=?",
