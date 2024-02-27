@@ -20,15 +20,9 @@ async def logout(request: web.Request):
     return web.Response(status=200, headers=headers)
 
 
-def __demo(username: str, password: str):
-    if username.lower() != "demo" or password.lower() != "demo":
-        return username, password
-    return os.getenv("DEMO_USERNAME"), os.getenv("DEMO_PASSWORD")
-
-
 async def login(request: web.Request):
     body = await request.json()
-    username, password = __demo(body["username"], body["password"])
+    username, password = body["username"], body["password"]
     univer_key = body.get("univer", "kstu")
     univer = get_univer(univer_key)()
     cookies = await univer.login(username, password)
