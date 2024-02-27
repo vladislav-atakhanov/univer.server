@@ -39,42 +39,28 @@ class SQLStorage(Storage):
             return
         if key.startswith("teacher-"):
             fullname, link = value
-            sql("INSERT INTO Teacher VALUES (?, ?, ?)", TeacherId(key), fullname, link)
+            sql(
+                "INSERT OR REPLACE INTO Teacher VALUES (?, ?, ?)",
+                TeacherId(key),
+                fullname,
+                link,
+            )
 
         if key.startswith("subject-"):
             value: Translation = value
-            if key in self:
-                return sql(
-                    "UPDATE SubjectTranslation SET ru=?, en=?, kk=? WHERE ru=? OR en=? OR kk=?",
-                    value.ru,
-                    value.en,
-                    value.kk,
-                    key,
-                    key,
-                    key,
-                )
             sql(
-                "INSERT INTO SubjectTranslation (ru, en, kk) VALUES (?, ?, ?)",
+                "INSERT OR REPLACE INTO SubjectTranslation (ru, en, kk) VALUES (?, ?, ?)",
                 value.ru,
                 value.en,
                 value.kk,
             )
 
         if key.startswith("user-"):
-            username = Username(key)
             univer, last_visit = value
-            univer = univer.lower()
-            if key in self:
-                return sql(
-                    "UPDATE User SET univer=?, last_visit=? WHERE username=?",
-                    univer,
-                    last_visit,
-                    username,
-                )
             sql(
-                "INSERT INTO User (username, univer, last_visit) VALUES (?, ?, ?)",
-                username,
-                univer,
+                "INSERT OR REPLACE INTO User (username, univer, last_visit) VALUES (?, ?, ?)",
+                Username(key),
+                univer.lower(),
                 last_visit,
             )
 
